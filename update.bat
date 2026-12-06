@@ -1,14 +1,25 @@
 @echo off
+pushd "%~dp0"
 echo =======================================================
-echo    Canada ExpGroup — Map Update ^& GitHub Push
+echo    Canada ExpGroup -- Data Update ^& GitHub Push
 echo =======================================================
 echo.
 
-echo 1. Fetching API data and rebuilding data.js from MapDeptGroup.xlsx...
-node update-data.js
+echo 0. Syncing latest changes from GitHub...
+git pull --rebase --autostash
+echo.
+
+if "%~1"=="" (
+    echo 1. Fetching API data and rebuilding data.js from MapDeptGroup.xlsx...
+    node update-data.js
+) else (
+    echo 1. Reading "%~nx1" and rebuilding data.js from MapDeptGroup.xlsx...
+    node update-data.js "%~1"
+)
 if %errorlevel% neq 0 (
     echo.
-    echo ❌ Data build failed! Please check the error above.
+    echo [ERROR] Data build failed! Nothing was committed or pushed.
+    popd
     pause
     exit /b %errorlevel%
 )
@@ -19,16 +30,15 @@ git status -s
 echo.
 
 echo 3. Staging changes...
-git add data.js
-git add MapDeptGroup.xlsx
-git add index.html index.css app.js
+git add data.js MapDeptGroup.xlsx index.html index.css app.js update-data.js update.bat .github
 echo.
 
 echo 4. Committing changes...
-git commit -m "Auto-update: Refresh API data and department map"
+git commit -m "Auto-update: Refresh expenditure data and department map"
 if %errorlevel% neq 0 (
     echo.
-    echo ℹ️ No changes to commit — everything is already up to date.
+    echo [INFO] No changes to commit -- everything is already up to date.
+    popd
     pause
     exit /b 0
 )
@@ -38,13 +48,15 @@ echo 5. Pushing to GitHub...
 git push
 if %errorlevel% neq 0 (
     echo.
-    echo ❌ Push failed! Check your internet connection or git permissions.
+    echo [ERROR] Push failed! Check your internet connection or git permissions.
+    popd
     pause
     exit /b %errorlevel%
 )
 
 echo.
-echo ✅ ALL DONE! The data has been refreshed from the API and pushed.
-echo ⏳ It may take 1-2 minutes for GitHub Pages to reflect the changes.
+echo [OK] ALL DONE! The data has been refreshed and pushed.
+echo      It may take 1-2 minutes for GitHub Pages to reflect the changes.
 echo.
+popd
 pause
